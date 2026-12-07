@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { EVENT_CONFIG } from './config/eventConfig';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { useInvitationPass } from './hooks/useInvitationPass';
+import { getSavedConfirmation, type SavedRsvpRecord } from './services/googleSheetsRsvp';
 import { GoldParticles } from './components/ui/GoldParticles';
 import { OpeningEnvelope } from './components/OpeningEnvelope';
 import { HeroSection } from './components/HeroSection';
@@ -22,6 +23,9 @@ export function App() {
   const [hasEntered, setHasEntered] = useState(false);
   const [isRsvpOpen, setIsRsvpOpen] = useState(false);
   const [showHostTool, setShowHostTool] = useState(passInfo.isHostToolOpen);
+  const [savedConfirmation, setSavedConfirmation] = useState<SavedRsvpRecord | null>(() =>
+    getSavedConfirmation()
+  );
 
   const audio = useAudioPlayer({
     src: EVENT_CONFIG.music.src,
@@ -104,7 +108,7 @@ export function App() {
                 onClick={() => setIsRsvpOpen(true)}
                 className="cursor-pointer rounded-sm border border-[#D4AF37]/50 bg-[#D4AF37]/12 px-4 py-1.5 text-[10px] font-semibold tracking-[0.22em] text-[#F3E5AB] uppercase transition-all hover:border-[#F3E5AB] hover:bg-[#D4AF37] hover:text-[#070709]"
               >
-                Confirmar
+                {savedConfirmation ? 'Confirmado' : 'Confirmar'}
               </button>
             </div>
           </header>
@@ -129,7 +133,11 @@ export function App() {
             <GallerySection />
 
             {/* H. Confirmación de asistencia a través de Google Sheets */}
-            <RsvpSection passInfo={passInfo} onOpenModal={() => setIsRsvpOpen(true)} />
+            <RsvpSection
+              passInfo={passInfo}
+              savedConfirmation={savedConfirmation}
+              onOpenModal={() => setIsRsvpOpen(true)}
+            />
           </main>
 
           {/* J. Sección final */}
@@ -139,6 +147,8 @@ export function App() {
           <RsvpModal
             isOpen={isRsvpOpen}
             passInfo={passInfo}
+            savedConfirmation={savedConfirmation}
+            onConfirmed={setSavedConfirmation}
             onClose={() => setIsRsvpOpen(false)}
           />
 

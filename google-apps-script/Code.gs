@@ -1,8 +1,9 @@
 /**
  * Google Apps Script — Receptor de Confirmaciones de Asistencia (Google Sheets)
  * =============================================================================
- * Cada participante confirmado se registra en su propia fila con Cantidad = 1,
- * de modo que al sumar la columna "Cantidad" (=SUMA(F2:F)) el total siempre es exacto.
+ * - Registra 1 fila por cada participante confirmado (5 columnas, sin Cantidad).
+ * - Valida duplicados (ignora mayúsculas, espacios extra y tildes) usando LockService
+ *   para impedir que la misma persona quede registrada dos veces.
  *
  * Cómo actualizar tu implementación sin cambiar la URL:
  * 1. Pega este código en Extensiones > Apps Script y guarda (Ctrl + S).
@@ -13,8 +14,20 @@
 
 var SPREADSHEET_ID = '1oEqtaxlBh1P8Z247T65b9dWiw9lgVa4iDWjko3ykpI4';
 
+function normalizeName_(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 function doPost(e) {
+  var lock = LockService.getScriptLock();
   try {
+    lock.waitLock(10000);
+
     var spreadsheet =
       SpreadsheetApp.openById(SPREADSHEET_ID) || SpreadsheetApp.getActiveSpreadsheet();
     var sheet = spreadsheet.getSheets()[0];
@@ -27,64 +40,82 @@ function doPost(e) {
         'Apellido',
         'Nombre Completo',
         'Mensaje',
-        'Cantidad',
-        'Invitación / Grupo',
-        'Cupo Asignado',
       ]);
-      sheet.getRange(1, 1, 1, 8).setFontWeight('bold');
+      sheet.getRange(1, 1, 1, 5).setFontWeight('bold');
+    }
+
+    // Construye un índice con los nombres completos ya confirmados en la planilla
+    var existingNames = {};
+    var lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      var rows = sheet.getRange(2, 2, lastRow - 1, 3).getValues(); // B: Nombre, C: Apellido, D: Nombre Completo
+      rows.forEach(function (row) {
+        var colFull = normalizeName_(row[2]);
+        var colCombined = normalizeName_(String(row[0] || '') + ' ' + String(row[1] || ''));
+        if (colFull) existingNames[colFull] = true;
+        if (colCombined) existingNames[colCombined] = true;
+      });
     }
 
     var rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
     var data = JSON.parse(rawBody);
     var attendees = Array.isArray(data.attendees) ? data.attendees : [];
     var message = data.message ? String(data.message).trim() : '';
-    var allowedGuests = data.allowedGuests ? Number(data.allowedGuests) : attendees.length;
-    var guestLabel = data.guestLabel ? String(data.guestLabel).trim() : '';
     var timestamp = new Date();
 
-    var primaryName = '';
-    if (attendees.length > 0) {
-      var first = attendees[0];
-      primaryName = (
-        (first.firstName ? String(first.firstName).trim() : '') +
-        ' ' +
-        (first.lastName ? String(first.lastName).trim() : '')
-      ).trim();
-    }
-
-    var groupName = guestLabel || primaryName;
-    var addedCount = 0;
+    var addedNames = [];
+    var duplicateNames = [];
+    var seenInBatch = {};
 
     attendees.forEach(function (person) {
       var firstName = person.firstName ? String(person.firstName).trim() : '';
       var lastName = person.lastName ? String(person.lastName).trim() : '';
-      if (!firstName && !lastName) return;
+      var fullName = (firstName + ' ' + lastName).replace(/\s+/g, ' ').trim();
+      var normalized = normalizeName_(fullName);
+      if (!normalized) return;
 
-      addedCount += 1;
-      sheet.appendRow([
-        timestamp,
-        firstName,
-        lastName,
-        (firstName + ' ' + lastName).trim(),
-        message,
-        1, // Siempre 1 por persona confirmada para que =SUMA() sea exacto
-        groupName,
-        allowedGuests,
-      ]);
+      if (existingNames[normalized] || seenInBatch[normalized]) {
+        duplicateNames.push(fullName);
+        return;
+      }
+
+      seenInBatch[normalized] = true;
+      existingNames[normalized] = true;
+      addedNames.push(fullName);
+
+      sheet.appendRow([timestamp, firstName, lastName, fullName, message]);
     });
 
+    var status = 'ok';
+    if (addedNames.length === 0 && duplicateNames.length > 0) {
+      status = 'duplicate';
+    } else if (addedNames.length > 0 && duplicateNames.length > 0) {
+      status = 'partial';
+    }
+
     return ContentService.createTextOutput(
-      JSON.stringify({ status: 'ok', added: addedCount })
+      JSON.stringify({
+        status: status,
+        added: addedNames.length,
+        addedNames: addedNames,
+        duplicates: duplicateNames,
+      })
     ).setMimeType(ContentService.MimeType.JSON);
   } catch (error) {
     return ContentService.createTextOutput(
       JSON.stringify({ status: 'error', message: String(error) })
     ).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    try {
+      lock.releaseLock();
+    } catch (_) {
+      // Sin lock activo
+    }
   }
 }
 
 function doGet() {
   return ContentService.createTextOutput(
-    JSON.stringify({ status: 'ready', service: 'Graduation RSVP Receiver' })
+    JSON.stringify({ status: 'ready', service: 'Graduation RSVP Receiver v2 (dedup)' })
   ).setMimeType(ContentService.MimeType.JSON);
 }

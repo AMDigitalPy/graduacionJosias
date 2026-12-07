@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   CheckCircle2,
+  Info,
   Loader2,
   MessageCircle,
   Plus,
@@ -16,9 +17,12 @@ import { EVENT_CONFIG } from '../config/eventConfig';
 import type { InvitationPassInfo } from '../hooks/useInvitationPass';
 import {
   buildWhatsAppUrl,
+  normalizePersonName,
+  saveConfirmation,
   submitRsvpToGoogleSheet,
   type RsvpAttendee,
   type RsvpSubmissionResult,
+  type SavedRsvpRecord,
 } from '../services/googleSheetsRsvp';
 import { GoldButton } from './ui/GoldButton';
 import { GoldDivider } from './ui/GoldDivider';
@@ -26,12 +30,20 @@ import { GoldDivider } from './ui/GoldDivider';
 interface RsvpModalProps {
   isOpen: boolean;
   passInfo: InvitationPassInfo;
+  savedConfirmation: SavedRsvpRecord | null;
+  onConfirmed: (record: SavedRsvpRecord) => void;
   onClose: () => void;
 }
 
 const createEmptyAttendee = (): RsvpAttendee => ({ firstName: '', lastName: '' });
 
-export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
+export function RsvpModal({
+  isOpen,
+  passInfo,
+  savedConfirmation,
+  onConfirmed,
+  onClose,
+}: RsvpModalProps) {
   const { rsvp, graduate } = EVENT_CONFIG;
   const maxAllowed = passInfo.allowedGuests;
 
@@ -39,6 +51,7 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
   const [message, setMessage] = useState(rsvp.confirmationMessage);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDuplicateNotice, setIsDuplicateNotice] = useState(false);
   const [result, setResult] = useState<RsvpSubmissionResult | null>(null);
 
   useEffect(() => {
@@ -63,12 +76,8 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
     if (isSubmitting) return;
     onClose();
     window.setTimeout(() => {
-      if (result?.ok) {
-        setAttendees([createEmptyAttendee()]);
-        setMessage(rsvp.confirmationMessage);
-        setResult(null);
-      }
       setError(null);
+      setIsDuplicateNotice(false);
     }, 300);
   };
 
@@ -80,7 +89,10 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
     setAttendees((prev) =>
       prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
     );
-    if (error) setError(null);
+    if (error) {
+      setError(null);
+      setIsDuplicateNotice(false);
+    }
   };
 
   const handleAddAttendee = () => {
@@ -96,6 +108,7 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setIsDuplicateNotice(false);
 
     const hasIncomplete = attendees.some(
       (person) => !person.firstName.trim() || !person.lastName.trim()
@@ -104,6 +117,20 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
     if (hasIncomplete) {
       setError('Por favor, completa el nombre y apellido de cada participante.');
       return;
+    }
+
+    // Validación en frontend: evita repetir la misma persona dentro del mismo formulario
+    const seen = new Set<string>();
+    for (const person of attendees) {
+      const normalized = normalizePersonName(person.firstName, person.lastName);
+      if (seen.has(normalized)) {
+        setIsDuplicateNotice(true);
+        setError(
+          `Ingresaste a "${person.firstName.trim()} ${person.lastName.trim()}" más de una vez. Quita el registro repetido antes de enviar.`
+        );
+        return;
+      }
+      seen.add(normalized);
     }
 
     setIsSubmitting(true);
@@ -116,6 +143,7 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
     setIsSubmitting(false);
 
     if (!submission.ok) {
+      setIsDuplicateNotice(submission.status === 'duplicate');
       setError(
         submission.errorMessage ??
           'Ocurrió un inconveniente al registrar tu asistencia. Intenta nuevamente.'
@@ -123,10 +151,26 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
       return;
     }
 
+    const record: SavedRsvpRecord = {
+      attendeeNames:
+        submission.addedNames.length > 0
+          ? submission.addedNames
+          : attendees.map((p) => `${p.firstName.trim()} ${p.lastName.trim()}`),
+      confirmedAt: new Date().toISOString(),
+      message: message.trim(),
+    };
+
+    saveConfirmation(record);
+    onConfirmed(record);
     setResult(submission);
   };
 
   const hasWhatsApp = rsvp.whatsappNumber.replace(/[^\d]/g, '').length >= 8;
+  const showReceipt = Boolean(result?.ok || savedConfirmation);
+  const confirmedNames =
+    result?.ok && result.addedNames.length > 0
+      ? result.addedNames
+      : (savedConfirmation?.attendeeNames ?? []);
 
   return (
     <AnimatePresence>
@@ -159,7 +203,7 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
               <X className="h-4 w-4" />
             </button>
 
-            {result?.ok ? (
+            {showReceipt ? (
               <div className="py-4 text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[#F3E5AB] shadow-[0_0_30px_rgba(212,175,55,0.25)]">
                   <CheckCircle2 className="h-8 w-8" />
@@ -175,14 +219,36 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
                 <GoldDivider variant="compact" className="my-5" />
 
                 <p className="mx-auto max-w-md text-sm leading-relaxed text-[#F5F2EB]/90">
-                  Registramos{' '}
-                  <strong className="font-semibold text-[#F3E5AB]">
-                    {result.submittedCount === 1
-                      ? '1 participante'
-                      : `${result.submittedCount} participantes`}
-                  </strong>{' '}
-                  para la fiesta de graduación de {graduate.firstName}. ¡Será un honor celebrar
-                  juntos!
+                  Ya registramos tu asistencia para la fiesta de graduación de{' '}
+                  <strong className="font-semibold text-[#F3E5AB]">{graduate.firstName}</strong>.
+                  ¡Será un honor celebrar juntos!
+                </p>
+
+                {confirmedNames.length > 0 && (
+                  <ul className="mt-5 flex flex-wrap justify-center gap-2">
+                    {confirmedNames.map((name) => (
+                      <li
+                        key={name}
+                        className="rounded-sm border border-[#D4AF37]/35 bg-[#0b0b10] px-4 py-1.5 text-sm text-[#F3E5AB]"
+                      >
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {result?.status === 'partial' && result.duplicateNames.length > 0 && (
+                  <div className="mt-5 flex items-start gap-2.5 rounded-sm border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-4 py-3 text-left text-xs leading-relaxed text-[#F3E5AB]">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37]" />
+                    <span>
+                      Nota: <strong>{result.duplicateNames.join(', ')}</strong> ya figuraba
+                      confirmado anteriormente, así que no se duplicó en la lista.
+                    </span>
+                  </div>
+                )}
+
+                <p className="mt-5 text-xs text-[#A6A095]">
+                  Tu confirmación ya quedó guardada; no es necesario enviarla nuevamente.
                 </p>
 
                 <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -192,7 +258,7 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
 
                   {hasWhatsApp && (
                     <GoldButton
-                      href={buildWhatsAppUrl(message)}
+                      href={buildWhatsAppUrl(savedConfirmation?.message ?? message)}
                       target="_blank"
                       rel="noopener noreferrer"
                       variant="outline"
@@ -341,9 +407,17 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
                   {error && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2.5 rounded-sm border border-red-400/35 bg-red-950/35 px-3.5 py-2.5 text-xs text-red-200"
+                      className={`flex items-start gap-2.5 rounded-sm border px-3.5 py-2.5 text-xs leading-relaxed ${
+                        isDuplicateNotice
+                          ? 'border-[#D4AF37]/45 bg-[#D4AF37]/12 text-[#F3E5AB]'
+                          : 'border-red-400/35 bg-red-950/35 text-red-200'
+                      }`}
                     >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+                      {isDuplicateNotice ? (
+                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37]" />
+                      ) : (
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+                      )}
                       <span>{error}</span>
                     </div>
                   )}
@@ -358,7 +432,7 @@ export function RsvpModal({ isOpen, passInfo, onClose }: RsvpModalProps) {
                       {isSubmitting ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>Registrando asistencia...</span>
+                          <span>Verificando y registrando...</span>
                         </>
                       ) : (
                         <>

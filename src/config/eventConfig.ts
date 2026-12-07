@@ -108,7 +108,7 @@ export const EVENT_CONFIG: EventConfig = {
     venueAddress: 'Pedro Juan Caballero, Piribebuy 3040',
     venueNeighborhood: 'Piribebuy, Paraguay',
     dressCode: 'Elegante / Gala',
-    dressCodeDetails: 'Traje oscuro, vestido de noche o etiqueta formal. Detalles dorados bienvenidos.',
+    dressCodeDetails: 'Se reservan los colores Celeste y Gris.',
   },
 
   location: {

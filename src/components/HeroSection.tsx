@@ -51,12 +51,12 @@ export function HeroSection({ passInfo }: HeroSectionProps) {
                 alt={graduate.heroPhotoAlt}
                 loading="eager"
                 decoding="async"
-                className="h-full w-full object-cover object-center transition-transform duration-1000 ease-out hover:scale-[1.03]"
+                className="h-full w-full object-cover object-top transition-transform duration-1000 ease-out hover:scale-[1.03]"
               />
-              {/* Viñeta sutil inferior para integrar con el fondo */}
+              {/* Viñeta sutil inferior para integrar con el fondo y mantener legibilidad */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070709]/80 via-transparent to-[#070709]/15"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#070709]/92 via-[#070709]/55 to-transparent"
               />
               <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between border-t border-[#D4AF37]/35 pt-3 text-[10px] tracking-[0.26em] text-[#F3E5AB]/90 uppercase">
                 <span>Promoción {graduate.graduationYear}</span>

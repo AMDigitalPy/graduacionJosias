@@ -100,10 +100,10 @@ export const EVENT_CONFIG: EventConfig = {
   },
 
   event: {
-    dateISO: '2026-12-19T21:00:00-03:00',
+    dateISO: '2026-12-19T22:00:00-03:00',
     dateDisplay: '19 de Diciembre de 2026',
     dayOfWeek: 'Sábado',
-    timeDisplay: '21:00 hs',
+    timeDisplay: '22:00 hs',
     venueName: 'Club 12 de Agosto',
     venueAddress: 'Pedro Juan Caballero, Piribebuy 3040',
     venueNeighborhood: 'Piribebuy, Paraguay',

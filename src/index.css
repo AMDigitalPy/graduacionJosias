@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-editorial: "Cormorant Garamond", Georgia, serif;
+  --font-serif-display: "Cinzel", Georgia, serif;
+  --font-sans-modern: "Montserrat", system-ui, -apple-system, sans-serif;
+
+  --color-obsidian: #070709;
+  --color-velvet: #111116;
+  --color-charcoal: #18181f;
+  --color-gold: #d4af37;
+  --color-gold-deep: #9c7a24;
+  --color-champagne: #f3e5ab;
+  --color-ivory: #f5f2eb;
+  --color-silk: #a6a095;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-obsidian: #070709;
+  --bg-velvet: #111116;
+  --gold-primary: #d4af37;
+  --gold-champagne: #f3e5ab;
+  --gold-deep: #8f6f20;
+  --text-ivory: #f5f2eb;
+  --text-silk: #a6a095;
+}
+
+html {
+  background-color: var(--bg-obsidian);
+  color: var(--text-ivory);
+  font-family: var(--font-sans-modern);
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(212, 175, 55, 0.08), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 85% 30%, rgba(243, 229, 171, 0.04), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 15% 75%, rgba(212, 175, 55, 0.05), transparent 65%);
+}
+
+/* Tipografía utilitaria */
+.font-editorial {
+  font-family: var(--font-serif-editorial);
+}
+
+.font-display {
+  font-family: var(--font-serif-display);
+}
+
+.font-modern {
+  font-family: var(--font-sans-modern);
+}
+
+/* Texto metálico dorado */
+.text-gold-gradient {
+  background: linear-gradient(
+    135deg,
+    #b88c28 0%,
+    #f3e5ab 35%,
+    #d4af37 62%,
+    #fff4cc 85%,
+    #b68923 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Superficie elegante con cristal oscuro y borde dorado fino */
+.gala-card {
+  background: linear-gradient(
+    160deg,
+    rgba(24, 24, 31, 0.72) 0%,
+    rgba(13, 13, 18, 0.88) 100%
+  );
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(243, 229, 171, 0.09);
+  backdrop-filter: blur(12px);
+}
+
+.gala-card:hover {
+  border-color: rgba(212, 175, 55, 0.45);
+}
+
+/* Botón con reflejo metálico (shimmer) */
+.gold-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #b88b26 0%, #e5c668 48%, #c69a2e 100%);
+  color: #0b0a0d;
+  box-shadow:
+    0 10px 30px rgba(212, 175, 55, 0.22),
+    inset 0 1px 0 rgba(255, 250, 230, 0.55);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease,
+    filter 240ms ease;
+}
+
+.gold-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gold-shimmer-btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 38px rgba(212, 175, 55, 0.34),
+    inset 0 1px 0 rgba(255, 250, 230, 0.7);
+  filter: brightness(1.04);
+}
+
+.gold-shimmer-btn:hover::after {
+  left: 145%;
+}
+
+.gold-shimmer-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Efecto mapa nocturno dorado para Google Maps iframe */
+.map-luxury-filter {
+  filter: grayscale(100%) invert(92%) contrast(94%) sepia(18%) hue-rotate(5deg) saturate(135%);
+  transition: filter 400ms ease;
+}
+
+.map-luxury-filter:hover {
+  filter: grayscale(60%) invert(90%) contrast(96%) sepia(14%) hue-rotate(5deg) saturate(125%);
+}
+
+/* Scrollbar sutil */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070709;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.35), rgba(212, 175, 55, 0.18));
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

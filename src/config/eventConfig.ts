@@ -146,9 +146,9 @@ export const EVENT_CONFIG: EventConfig = {
 
   rsvp: {
     // Planilla destino configurada en google-apps-script/Code.gs:
-    // https://docs.google.com/spreadsheets/d/1oEqtaxlBh1P8Z247T65b9dWiw9lgVa4iDWjko3ykpI4/edit
+    // https://docs.google.com/spreadsheets/d/1IQs2Ct5fy95OxQP3hQwlzN4__Ds8goO23JQ33e2oIsI/edit
     googleSheetsWebAppUrl:
-      'https://script.google.com/macros/s/AKfycbzZ2I0dO-f6C5wAirXDn8Q0SU8EMhupJLvUrTOvGIswYpMazN-sAnN_mMtdJIwrch4s/exec',
+      'https://script.google.com/macros/s/AKfycbxZRC71l9tO_iLbTxZ0cc7RIzNNfoyZq7JUHQMz_B3lr5nvYyY9hMs-pNQ8vFYIeB8z/exec',
     confirmationMessage:
       '¡Hola! Quiero confirmar mi asistencia a tu fiesta de graduación. ¡Muchas felicidades por este gran logro!',
     whatsappNumber: '',

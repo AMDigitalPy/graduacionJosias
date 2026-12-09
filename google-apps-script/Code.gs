@@ -12,7 +12,7 @@
  * 4. Confirma que "Quién tiene acceso" siga en "Cualquier persona" y haz clic en Implementar.
  */
 
-var SPREADSHEET_ID = '1oEqtaxlBh1P8Z247T65b9dWiw9lgVa4iDWjko3ykpI4';
+var SPREADSHEET_ID = '1IQs2Ct5fy95OxQP3hQwlzN4__Ds8goO23JQ33e2oIsI';
 
 function normalizeName_(value) {
   return String(value || '')

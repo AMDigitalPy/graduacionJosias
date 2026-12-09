@@ -95,15 +95,15 @@ export const EVENT_CONFIG: EventConfig = {
     degreeTitle: 'Colegio Nacional Piribebuy',
     institution: 'Fiesta de Graduación',
     graduationYear: '2026',
-    heroPhoto: './images/hero-graduate.jpg',
+    heroPhoto: './images/hero-graduate.jpg?v=2',
     heroPhotoAlt: 'Retrato de graduación de Josias Chaparro',
   },
 
   event: {
-    dateISO: '2026-12-19T22:00:00-03:00',
+    dateISO: '2026-12-19T20:00:00-03:00',
     dateDisplay: '19 de Diciembre de 2026',
     dayOfWeek: 'Sábado',
-    timeDisplay: '22:00 hs',
+    timeDisplay: '20:00 hs',
     venueName: 'Club 12 de Agosto',
     venueAddress: 'Pedro Juan Caballero, Piribebuy 3040',
     venueNeighborhood: 'Piribebuy, Paraguay',

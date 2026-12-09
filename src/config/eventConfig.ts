@@ -139,7 +139,7 @@ export const EVENT_CONFIG: EventConfig = {
     rsvpDescription:
       'Para organizar cada detalle de esta noche con especial cuidado, te pido que confirmes tu presencia ingresando nombre y apellido.',
     rsvpButtonLabel: 'CONFIRMAR ASISTENCIA',
-    rsvpDeadlineNote: 'Por favor, confirmar asistencia antes del 12 de diciembre.',
+    rsvpDeadlineNote: 'Por favor, confirmar asistencia hasta el 17 de diciembre.',
     closingMessage:
       'Tu presencia hará que esta noche sea aún más especial. ¡Te espero para celebrar juntos!',
   },
